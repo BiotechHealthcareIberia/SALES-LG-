@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>November 2026 · Central Zone · EYECRYL Phakic</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#EEF5F4;--card:#fff;--ink:#1F2D3D;--muted:#5B6B7A;--line:#D5E6E4;--head:#0E4F5C;--teal:#00918A;--amber:#B06E00;--grid:#E6EEED;--coral:#C2410C}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{background:var(--head);color:#fff;padding:14px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px}
+header h1{font-size:19px;margin:0;font-weight:600}header .sub{opacity:.8;font-size:13px}
+nav{display:flex;gap:4px;margin-left:auto}nav button{background:transparent;color:#cfe7e4;border:0;padding:8px 14px;border-radius:6px;font:inherit;cursor:pointer}
+nav button.on{background:#ffffff1f;color:#fff;font-weight:600}
+main{padding:16px 24px 40px;max-width:1400px;margin:0 auto}
+.filters{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:14px}
+.filters label{font-size:12px;color:var(--muted);margin-right:6px}
+select,input[type=search]{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{border:0;background:#fff;padding:6px 12px;font:inherit;cursor:pointer;color:var(--ink)}
+.seg button.on{background:var(--head);color:#fff}
+.btn{border:1px solid var(--head);background:#fff;color:var(--head);border-radius:6px;padding:6px 12px;font:inherit;cursor:pointer}.btn.solid{background:var(--head);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{background:#E3F1EF;border-radius:12px;padding:3px 10px;font-size:12px;cursor:pointer}.chip:after{content:" ×";opacity:.6}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;box-shadow:0 1px 2px #0e4f5c10}
+.kpi .l{font-size:12px;color:var(--muted)}.kpi .v{font-size:28px;font-weight:600;color:var(--head);margin-top:4px;font-variant-numeric:tabular-nums}.kpi .s{font-size:12px;color:var(--muted);margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;box-shadow:0 1px 2px #0e4f5c10;min-width:0}
+.card h2{font-size:14px;margin:0 0 2px;color:var(--head);font-weight:600}.card .hint{font-size:12px;color:var(--muted);margin:0 0 8px}
+.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--ink);margin:2px 0 6px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+svg text{fill:var(--ink);font-size:11px}.axis path,.axis line{stroke:#C9D6D4}.axis text{fill:var(--muted)}.gridl line{stroke:var(--grid)}.gridl path{display:none}
+.bar{cursor:pointer}.bar.dim{opacity:.3}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);padding:7px 8px;cursor:pointer;white-space:nowrap;position:sticky;top:0;background:#fff}
+td{padding:7px 8px;border-bottom:1px solid #EEF3F2;font-variant-numeric:tabular-nums}td.n,th.n{text-align:right}tr:hover td{background:#F5FAF9}
+.tbl{max-height:420px;overflow:auto}
+.tag{display:inline-block;border-radius:10px;padding:1px 8px;font-size:12px}.tag.t{background:#E0F2F0;color:#04605B}.tag.p{background:#FBEFD9;color:#7A4B00}
+.pend{background:#FDECE4;color:var(--coral);font-weight:600}.ok{background:#E0F2F0;color:#04605B}
+#tip{position:fixed;pointer-events:none;background:#1F2D3D;color:#fff;padding:7px 10px;border-radius:6px;font-size:12px;line-height:1.45;opacity:0;transition:opacity .1s;z-index:9;max-width:280px}
+.note{font-size:12px;color:var(--muted)}.empty{padding:24px;text-align:center;color:var(--muted)}
+.hidden{display:none}
+@media (max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.c4,.c5,.c6,.c7,.c8{grid-column:span 12}nav{margin-left:0}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>November 2026 · Central Zone · EYECRYL Phakic &amp; Phakic Toric</h1>
+  <div class="sub" id="asof"></div></div>
+  <nav><button class="on" data-tab="sales">Invoiced lenses</button><button data-tab="pending">Pending &amp; follow-up</button></nav>
+</header>
+<main>
+<div class="filters">
+  <span><label>Account</label><select id="fAcc"><option value="">All accounts</option></select></span>
+  <span class="chips" id="chips"></span>
+  <span><label>Lens type</label><span class="seg" id="fType"><button class="on" data-v="">All</button><button data-v="Phakic">Phakic</button><button data-v="Phakic Toric">Phakic Toric</button></span></span>
+  <button class="btn" id="reset">Reset filters</button>
+  <span style="margin-left:auto;display:flex;gap:8px;align-items:center">
+    <label class="btn" for="file" title="Load November_2026_Tracker.xlsx (read only in your browser, nothing is uploaded)">Load updated Excel</label><input type="file" id="file" accept=".xlsx" class="hidden">
+    <button class="btn solid" id="dl">Download Excel</button>
+  </span>
+</div>
+
+<section id="tab-sales">
+  <div class="kpis">
+    <div class="kpi"><div class="l">Revenue</div><div class="v" id="kRev"></div><div class="s" id="kRevS"></div></div>
+    <div class="kpi"><div class="l">Lenses invoiced</div><div class="v" id="kQty"></div><div class="s" id="kQtyS"></div></div>
+    <div class="kpi"><div class="l">Accounts</div><div class="v" id="kAcc"></div><div class="s">with invoices this month</div></div>
+    <div class="kpi"><div class="l">Avg price per lens</div><div class="v" id="kAvg"></div><div class="s" id="kAvgS"></div></div>
+    <div class="kpi"><div class="l">Toric share of revenue</div><div class="v" id="kTor"></div><div class="s" id="kTorS"></div></div>
+  </div>
+  <div class="grid">
+    <div class="card c6"><h2>Revenue by account</h2><p class="hint">Click a bar to filter the whole page by that account</p><div id="chRev"></div></div>
+    <div class="card c6"><h2>Lenses by account · Phakic vs Toric</h2><div class="legend"><span><i style="background:var(--amber)"></i>Phakic</span><span><i style="background:var(--teal)"></i>Phakic Toric</span></div><div id="chQty"></div></div>
+    <div class="card c7"><h2>Avg price per lens by account</h2><p class="hint">Each dot is the average invoiced price · the dashed line is the average for that lens type</p><div class="legend"><span><i style="background:var(--amber);border-radius:50%"></i>Phakic</span><span><i style="background:var(--teal);border-radius:50%"></i>Phakic Toric</span></div><div id="chPrice"></div></div>
+    <div class="card c5"><h2>Billing by date</h2><div class="legend"><span><i style="background:var(--amber)"></i>Phakic</span><span><i style="background:var(--teal)"></i>Phakic Toric</span></div><div id="chDate"></div></div>
+    <div class="card c12"><h2>Invoiced lenses tracking</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px"><span class="note" id="tCount"></span><input type="search" id="q" placeholder="Search account, SKU, invoice…"></div>
+      <div class="tbl"><table id="tInv"></table></div></div>
+  </div>
+</section>
+
+<section id="tab-pending" class="hidden">
+  <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+    <div class="kpi"><div class="l">Lenses pending invoicing</div><div class="v" id="kPend" style="color:var(--coral)"></div><div class="s">lens out (stock, order, consignment) with no matching SKU invoiced</div></div>
+    <div class="kpi"><div class="l">Lenses out already invoiced</div><div class="v" id="kOk"></div><div class="s">SKU found in November invoices</div></div>
+    <div class="kpi"><div class="l">Accounts to follow up</div><div class="v" id="kFu"></div><div class="s" id="kFuS"></div></div>
+  </div>
+  <div class="grid">
+    <div class="card c12"><h2>Pending invoicing</h2><p class="hint">From the LensesOut sheet of the tracker Excel · matched by SKU against the invoices</p><div class="tbl"><table id="tPend"></table></div></div>
+    <div class="card c12"><h2>Follow-up: bought Aug–Oct, no invoice in November</h2><div class="tbl"><table id="tFu"></table></div>
+      <p class="note">Source: DATA tab, Informe de Ventas IBERIA 2026 (Aug–Oct 2026, Central zone, Phakic + Phakic Toric) vs November invoices.</p></div>
+  </div>
+</section>
+</main>
+<div id="tip"></div>
+<script>
+const DATA = {"asof": "2026-11-25", "invoices": [{"date": "2026-11-16", "doc": "56844574", "bill": "MIRANZA INVERSIONES OFTALMOLOGICAS", "ship": "MIRANZA IOA", "brand": "EYECRYL PHAKIC  (MDR)", "model": "Phakic IOL", "sku": "12FLD408N3.50H135", "qty": 1.0, "rev": 500.0}, {"date": "2026-11-16", "doc": "56844574", "bill": "MIRANZA INVERSIONES OFTALMOLOGICAS", "ship": "MIRANZA IOA", "brand": "EYECRYL PHAKIC  (MDR)", "model": "Phakic IOL", "sku": "12FLD408N3.00H135", "qty": 1.0, "rev": 500.0}, {"date": "2026-11-18", "doc": "56844589", "bill": "INOP VISION SLP", "ship": "INOP VISION SLP", "brand": "EYECRYL PHAKIC TORIC  (MDR)", "model": "PC125T", "sku": "12K15P04.5C0650A09", "qty": 1.0, "rev": 712.5}, {"date": "2026-11-18", "doc": "56844589", "bill": "INOP VISION SLP", "ship": "INOP VISION SLP", "brand": "EYECRYL PHAKIC TORIC  (MDR)", "model": "PC120T", "sku": "12K20P05.0C0750A09", "qty": 1.0, "rev": 712.5}, {"date": "2026-11-18", "doc": "56844593", "bill": "CLINICA BAVIERA S.A", "ship": "CLINICA BAVIERA MADRID", "brand": "EYECRYL PHAKIC  (MDR)", "model": "PKC125NH", "sku": "12FLD00389N5.50", "qty": 1.0, "rev": 500.0}, {"date": "2026-11-18", "doc": "56844602", "bill": "CLINICA BAVIERA S.A", "ship": "BAVIERA CIUDAD REAL", "brand": "EYECRYL PHAKIC  (MDR)", "model": "PKC125NH", "sku": "12FLD00389N12.00", "qty": 1.0, "rev": 500.0}, {"date": "2026-11-18", "doc": "56844602", "bill": "CLINICA BAVIERA S.A", "ship": "BAVIERA CIUDAD REAL", "brand": "EYECRYL PHAKIC TORIC  (MDR)", "model": "PC135T", "sku": "12K35N13.0C0450A12", "qty": 1.0, "rev": 850.0}, {"date": "2026-11-18", "doc": "56844604", "bill": "CLINICA BAVIERA S.A", "ship": "CLINICA BAVIERA MADRID", "brand": "EYECRYL PHAKIC  (MDR)", "model": "PKC125NH", "sku": "12FLD00390N10.50", "qty": 1.0, "rev": 500.0}, {"date": "2026-11-18", "doc": "56844610", "bill": "CLINITECO S.L.P.", "ship": "CLINICA CASTILLA", "brand": "EYECRYL PHAKIC  (MDR)", "model": "PKC125NH", "sku": "12FLD00390N10.50", "qty": 1.0, "rev": 735.0}, {"date": "2026-11-18", "doc": "56844610", "bill": "CLINITECO S.L.P.", "ship": "CLINICA CASTILLA", "brand": "EYECRYL PHAKIC  (MDR)", "model": "PKC125NH", "sku": "12FLD00390N11.50", "qty": 1.0, "rev": 735.0}, {"date": "2026-11-18", "doc": "56844612", "bill": "CENTRO OFTALMOLÓGICO AVER S.L", "ship": "CENTRO OFTALMOLÓGICO AVER S.L", "brand": "EYECRYL PHAKIC TORIC  (MDR)", "model": "PKC125NH", "sku": "12K25N11.5C0150A09", "qty": 1.0, "rev": 800.0}, {"date": "2026-11-18", "doc": "56844612", "bill": "CENTRO OFTALMOLÓGICO AVER S.L", "ship": "CENTRO OFTALMOLÓGICO AVER S.L", "brand": "EYECRYL PHAKIC TORIC  (MDR)", "model": "PC135T", "sku": "12K35N09.0C0150A12", "qty": 1.0, "rev": 800.0}, {"date": "2026-11-25", "doc": "56844627", "bill": "CLINICA BAVIERA S.A", "ship": "CLINICA BAVIERA MADRID", "brand": "EYECRYL PHAKIC  (MDR)", "model": "PKC125NH", "sku": "12FLD00389N6.00", "qty": 1.0, "rev": 500.0}, {"date": "2026-11-25", "doc": "56844633", "bill": "INOP VISION SLP", "ship": "INOP VISION SLP", "brand": "EYECRYL PHAKIC TORIC  (MDR)", "model": "PC125T", "sku": "12K25N10.5C0300A06", "qty": 1.0, "rev": 990.0}, {"date": "2026-11-25", "doc": "56844633", "bill": "INOP VISION SLP", "ship": "INOP VISION SLP", "brand": "EYECRYL PHAKIC TORIC  (MDR)", "model": "PKC125NH", "sku": "12K25N11.0C0250A09", "qty": 1.0, "rev": 990.0}, {"date": "2026-11-25", "doc": "56844634", "bill": "CLINICA BAVIERA S.A", "ship": "BAVIERA CIUDAD REAL", "brand": "EYECRYL PHAKIC  (MDR)", "model": "PKC125NH", "sku": "12FLD00389N12.00", "qty": 1.0, "rev": 500.0}, {"date": "2026-11-25", "doc": "56844634", "bill": "CLINICA BAVIERA S.A", "ship": "BAVIERA CIUDAD REAL", "brand": "EYECRYL PHAKIC TORIC  (MDR)", "model": "PKC125NH", "sku": "12K35N13.0C0400A06", "qty": 1.0, "rev": 850.0}, {"date": "2026-11-25", "doc": "56844636", "bill": "CENTRO DE CIRUGIA OFTALMOLOGICA", "ship": "CENTRO DE CIRUGIA OFTALMOLOGICA", "brand": "EYECRYL PHAKIC TORIC  (MDR)", "model": "PC130T", "sku": "12K30N17.0C0500A09", "qty": 1.0, "rev": 920.0}, {"date": "2026-11-25", "doc": "56844636", "bill": "CENTRO DE CIRUGIA OFTALMOLOGICA", "ship": "CENTRO DE CIRUGIA OFTALMOLOGICA", "brand": "EYECRYL PHAKIC TORIC  (MDR)", "model": "PC130T", "sku": "12K30N20.0C0500A09", "qty": 1.0, "rev": 920.0}], "followup": [{"clinic": "DR. RAFAEL CARPIO BAILEN", "last": "2026-10-20", "lenses": 9, "rev": 7260.0, "why": "Steady buyer (9 lenses Aug-Oct), nothing invoiced in November"}, {"clinic": "CENTRO DEL LASER REFRACTIVO DE MADR", "last": "2026-09-30", "lenses": 3, "rev": 2404.0, "why": "No invoice since September"}, {"clinic": "MEDOFTAL LASER Y CIRUGIA OCULAR SL", "last": "2026-09-30", "lenses": 2, "rev": 1540.0, "why": "No invoice since September"}, {"clinic": "GRUPO VISION 2003 S.L", "last": "2026-08-31", "lenses": 2, "rev": 1600.0, "why": "No invoice since August"}], "lensesOut": []};
+const C = {"Phakic": "#B06E00", "Phakic Toric": "#00918A"}, TYPES = ["Phakic", "Phakic Toric"];
+const eur = v => (v < 0 ? "−" : "") + "€" + Math.abs(Math.round(v)).toLocaleString("en-GB");
+const fdate = s => { const d = new Date(s + "T00:00:00"); return d.toLocaleDateString("en-GB", {day: "2-digit", month: "short"}); };
+const short = (s, n = 26) => s.length > n ? s.slice(0, n - 1) + "…" : s;
+const fit = px => Math.max(10, Math.floor((px - 12) / 7.6));
+const eur2 = v => "€" + v.toLocaleString("en-GB", {minimumFractionDigits: 0, maximumFractionDigits: 2});
+const tip = d3.select("#tip");
+const showTip = (e, h) => tip.html(h).style("opacity", 1).style("left", Math.min(e.clientX + 14, innerWidth - 290) + "px").style("top", (e.clientY + 14) + "px");
+const hideTip = () => tip.style("opacity", 0);
+
+let rows = [], state = {acc: new Set(), type: "", q: "", sort: {k: "date", d: 1}};
+function prep() {
+  rows = DATA.invoices.map(r => ({...r,
+    account: /BAVIERA/i.test(r.bill) ? r.ship : r.bill,       // Baviera = Ship to, every other account = Bill to
+    type: /TORIC/i.test(r.brand) ? "Phakic Toric" : "Phakic"}));
+  d3.select("#asof").text(!DATA.invoices.length ? "No data loaded · use Load updated Excel (the file is read only in your browser, nothing is uploaded)" : `Invoices up to ${new Date(DATA.asof + "T00:00:00").toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"})} · account = Bill to (Baviera = Ship to)`);
+  const accs = [...new Set(rows.map(r => r.account))].sort();
+  const sel = d3.select("#fAcc"); sel.selectAll("option.a").remove();
+  sel.selectAll("option.a").data(accs).join("option").attr("class", "a").attr("value", d => d).text(d => d);
+}
+const filtered = () => rows.filter(r => (!state.acc.size || state.acc.has(r.account)) && (!state.type || r.type === state.type));
+
+function kpis(f) {
+  const rev = d3.sum(f, d => d.rev), qty = d3.sum(f, d => d.qty), tor = d3.sum(f.filter(d => d.type === "Phakic Toric"), d => d.rev);
+  const by = t => f.filter(d => d.type === t);
+  d3.select("#kRev").text(eur(rev)); d3.select("#kRevS").text(`${new Set(f.map(d => d.doc)).size} invoices`);
+  d3.select("#kQty").text(qty); d3.select("#kQtyS").text(`${d3.sum(by("Phakic"), d => d.qty)} Phakic · ${d3.sum(by("Phakic Toric"), d => d.qty)} Toric`);
+  d3.select("#kAcc").text(new Set(f.map(d => d.account)).size);
+  d3.select("#kAvg").text(qty ? eur(rev / qty) : "–");
+  const a = t => { const x = by(t), q = d3.sum(x, d => d.qty); return q ? eur(d3.sum(x, d => d.rev) / q) : "–"; };
+  d3.select("#kAvgS").text(`Phakic ${a("Phakic")} · Toric ${a("Phakic Toric")}`);
+  d3.select("#kTor").text(rev ? Math.round(tor / rev * 100) + "%" : "–"); d3.select("#kTorS").text(`${eur(tor)} Toric · ${eur(rev - tor)} Phakic`);
+}
+
+function hbars(el, data, opts) {   // data: [{key, segs:[{type,v}], total}]
+  const host = d3.select(el); host.selectAll("*").remove();
+  const W = host.node().clientWidth, rowH = 30, m = {t: 4, r: 64, b: 22, l: Math.min(210, W * .42)};
+  const H = m.t + m.b + data.length * rowH, iw = W - m.l - m.r;
+  const svg = host.append("svg").attr("width", W).attr("height", H);
+  const x = d3.scaleLinear().domain([0, d3.max(data, d => d.total) || 1]).nice().range([0, iw]);
+  const y = d3.scaleBand().domain(data.map(d => d.key)).range([m.t, H - m.b]).padding(.32);
+  const g = svg.append("g").attr("transform", `translate(${m.l},0)`);
+  g.append("g").attr("class", "gridl").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(4).tickSize(-(H - m.b - m.t)).tickFormat(opts.fmtAxis));
+  g.selectAll(".gridl text").attr("fill", "#5B6B7A");
+  svg.append("g").selectAll("text").data(data).join("text").attr("x", m.l - 8).attr("y", d => y(d.key) + y.bandwidth() / 2).attr("dy", ".35em").attr("text-anchor", "end").text(d => short(d.key, fit(m.l))).append("title").text(d => d.key);
+  const rowsG = g.selectAll("g.r").data(data).join("g").attr("class", "r");
+  rowsG.each(function (d) {
+    let x0 = 0; const segs = d.segs.filter(s => s.v > 0);
+    d3.select(this).selectAll("rect").data(segs).join("rect").attr("class", "bar" + (state.acc.size && !state.acc.has(d.key) ? " dim" : ""))
+      .attr("y", y(d.key)).attr("height", y.bandwidth())
+      .attr("x", s => { const v = x(x0); x0 += s.v; return v + (v > 0 ? 1 : 0); })
+      .attr("width", s => Math.max(0, x(s.v) - x(0) - (segs.length > 1 ? 1 : 0)))
+      .attr("rx", 3).attr("fill", s => s.color || C[s.type])
+      .on("mousemove", (e, s) => showTip(e, opts.tip(d, s))).on("mouseleave", hideTip)
+      .on("click", () => toggleAcc(d.key));
+  });
+  g.selectAll("text.v").data(data).join("text").attr("class", "v").attr("x", d => x(d.total) + 6).attr("y", d => y(d.key) + y.bandwidth() / 2).attr("dy", ".35em").text(d => opts.fmtVal(d.total));
+}
+
+function priceDots(el, f) {
+  const host = d3.select(el); host.selectAll("*").remove();
+  const accs = d3.rollups(f, v => d3.sum(v, d => d.rev), d => d.account).sort((a, b) => b[1] - a[1]).map(d => d[0]);
+  if (!accs.length) { host.append("div").attr("class", "empty").text("No data for this selection"); return; }
+  const pts = [];
+  accs.forEach(a => TYPES.forEach(t => { const x = f.filter(d => d.account === a && d.type === t), q = d3.sum(x, d => d.qty); if (q) pts.push({a, t, v: d3.sum(x, d => d.rev) / q, q}); }));
+  const W = host.node().clientWidth, rowH = 30, m = {t: 6, r: 24, b: 22, l: Math.min(210, W * .4)}, H = m.t + m.b + accs.length * rowH;
+  const svg = host.append("svg").attr("width", W).attr("height", H);
+  const lo = d3.min(pts, d => d.v), hi = d3.max(pts, d => d.v);
+  const x = d3.scaleLinear().domain([Math.floor((lo - 60) / 100) * 100, Math.ceil((hi + 60) / 100) * 100]).range([m.l, W - m.r]);
+  const y = d3.scalePoint().domain(accs).range([m.t + rowH / 2, H - m.b - rowH / 2]);
+  svg.append("g").attr("class", "gridl").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 520 ? 3 : 5).tickSize(-(H - m.b - m.t)).tickFormat(d => "€" + d));
+  svg.selectAll(".gridl text").attr("fill", "#5B6B7A");
+  TYPES.forEach(t => { const x_ = f.filter(d => d.type === t), q = d3.sum(x_, d => d.qty); if (!q) return; const av = d3.sum(x_, d => d.rev) / q;
+    svg.append("line").attr("x1", x(av)).attr("x2", x(av)).attr("y1", m.t).attr("y2", H - m.b).attr("stroke", C[t]).attr("stroke-width", 1.5).attr("stroke-dasharray", "4 4"); });
+  svg.append("g").selectAll("text").data(accs).join("text").attr("x", m.l - 8).attr("y", d => y(d)).attr("dy", ".35em").attr("text-anchor", "end").text(d => short(d, fit(m.l)));
+  svg.append("g").selectAll("line").data(accs).join("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", d => y(d)).attr("y2", d => y(d)).attr("stroke", "#F0F4F3");
+  svg.append("g").selectAll("circle").data(pts).join("circle").attr("cx", d => x(d.v)).attr("cy", d => y(d.a)).attr("r", 7).attr("fill", d => C[d.t]).attr("stroke", "#fff").attr("stroke-width", 2)
+    .on("mousemove", (e, d) => showTip(e, `<b>${d.a}</b><br>${d.t}: ${eur(d.v)} avg · ${d.q} lens${d.q > 1 ? "es" : ""}`)).on("mouseleave", hideTip);
+}
+
+function dateCols(el, f) {
+  const host = d3.select(el); host.selectAll("*").remove();
+  const dates = [...new Set(f.map(d => d.date))].sort();
+  if (!dates.length) { host.append("div").attr("class", "empty").text("No data for this selection"); return; }
+  const W = host.node().clientWidth, H = 260, m = {t: 18, r: 10, b: 26, l: 52};
+  const svg = host.append("svg").attr("width", W).attr("height", H);
+  const data = dates.map(dt => ({dt, segs: TYPES.map(t => ({t, v: d3.sum(f.filter(d => d.date === dt && d.type === t), d => d.rev), q: d3.sum(f.filter(d => d.date === dt && d.type === t), d => d.qty)}))}));
+  data.forEach(d => d.total = d3.sum(d.segs, s => s.v));
+  const x = d3.scaleBand().domain(dates).range([m.l, W - m.r]).padding(.45);
+  const y = d3.scaleLinear().domain([0, d3.max(data, d => d.total)]).nice().range([H - m.b, m.t]);
+  svg.append("g").attr("class", "gridl").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(d => "€" + d3.format("~s")(d)));
+  svg.selectAll(".gridl text").attr("fill", "#5B6B7A");
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickFormat(fdate).tickSize(0)).select("path").remove();
+  data.forEach(d => { let y0 = 0; d.segs.filter(s => s.v > 0).forEach((s, i, arr) => {
+    svg.append("rect").attr("x", x(d.dt)).attr("width", x.bandwidth()).attr("y", y(y0 + s.v) + (i ? 0 : 0)).attr("height", Math.max(0, y(y0) - y(y0 + s.v) - (i < arr.length - 1 ? 2 : 0)))
+      .attr("rx", 3).attr("fill", C[s.t]).on("mousemove", e => showTip(e, `<b>${fdate(d.dt)}</b><br>${s.t}: ${eur(s.v)} · ${s.q} lens${s.q > 1 ? "es" : ""}<br>Day total: ${eur(d.total)}`)).on("mouseleave", hideTip);
+    y0 += s.v; });
+    svg.append("text").attr("x", x(d.dt) + x.bandwidth() / 2).attr("y", y(d.total) - 5).attr("text-anchor", "middle").text(eur(d.total)); });
+}
+
+function table(f) {
+  const cols = [["date", "Billing date"], ["doc", "Invoice"], ["account", "Account"], ["ship", "Ship to"], ["type", "Lens type"], ["model", "Model"], ["sku", "SKU"], ["qty", "Lenses", 1], ["rev", "Revenue", 1]];
+  const q = state.q.toLowerCase();
+  let t = f.filter(r => !q || [r.account, r.ship, r.sku, r.doc, r.model].join(" ").toLowerCase().includes(q));
+  const {k, d} = state.sort; t = t.slice().sort((a, b) => (a[k] > b[k] ? 1 : a[k] < b[k] ? -1 : 0) * d);
+  const tb = d3.select("#tInv"); tb.selectAll("*").remove();
+  tb.append("thead").append("tr").selectAll("th").data(cols).join("th").attr("class", c => c[2] ? "n" : null)
+    .text(c => c[1] + (k === c[0] ? (d > 0 ? " ▲" : " ▼") : "")).on("click", (e, c) => { state.sort = {k: c[0], d: k === c[0] ? -d : 1}; render(); });
+  const tr = tb.append("tbody").selectAll("tr").data(t).join("tr");
+  tr.selectAll("td").data(r => cols.map(c => [c, r[c[0]]])).join("td").attr("class", x => x[0][2] ? "n" : null)
+    .html(([c, v]) => c[0] === "date" ? fdate(v) : c[0] === "rev" ? eur2(v) : c[0] === "type" ? `<span class="tag ${v === "Phakic" ? "p" : "t"}">${v}</span>` : v);
+  d3.select("#tCount").text(`${t.length} lines · ${eur(d3.sum(t, r => r.rev))}`);
+}
+
+function pending() {
+  const skus = new Set(rows.map(r => String(r.sku).trim()));
+  const lo = (DATA.lensesOut || []).filter(r => r.sku).map(r => ({...r, status: skus.has(String(r.sku).trim()) ? "Invoiced" : "PENDING"}));
+  const pend = lo.filter(r => r.status === "PENDING");
+  d3.select("#kPend").text(pend.length); d3.select("#kOk").text(lo.length - pend.length);
+  d3.select("#kFu").text(DATA.followup.length); d3.select("#kFuS").text(eur(d3.sum(DATA.followup, d => d.rev)) + " invoiced Aug–Oct");
+  const tp = d3.select("#tPend"); tp.selectAll("*").remove();
+  if (!lo.length) { tp.append("tr").append("td").attr("class", "empty").html("No lenses logged yet. Fill the <b>LensesOut</b> sheet of the tracker Excel and use <b>Load updated Excel</b>."); }
+  else {
+    const cols = [["date", "Date out"], ["clinic", "Clinic"], ["doctor", "Doctor"], ["type", "Lens type"], ["model", "Model"], ["sku", "SKU"], ["source", "Source"], ["status", "Status"]];
+    tp.append("thead").append("tr").selectAll("th").data(cols).join("th").text(c => c[1]);
+    tp.append("tbody").selectAll("tr").data(lo.sort((a, b) => (a.status === "PENDING" ? -1 : 1) - (b.status === "PENDING" ? -1 : 1))).join("tr")
+      .selectAll("td").data(r => cols.map(c => [c[0], r[c[0]] ?? ""])).join("td")
+      .html(([k, v]) => k === "status" ? `<span class="tag ${v === "PENDING" ? "pend" : "ok"}">${v}</span>` : k === "date" && v ? fdate(v) : v);
+  }
+  const tf = d3.select("#tFu"); tf.selectAll("*").remove();
+  const fc = [["clinic", "Account"], ["last", "Last invoice"], ["lenses", "Lenses Aug–Oct", 1], ["rev", "Revenue Aug–Oct", 1], ["why", "Why check"]];
+  tf.append("thead").append("tr").selectAll("th").data(fc).join("th").attr("class", c => c[2] ? "n" : null).text(c => c[1]);
+  tf.append("tbody").selectAll("tr").data(DATA.followup).join("tr").selectAll("td").data(r => fc.map(c => [c, r[c[0]]])).join("td").attr("class", x => x[0][2] ? "n" : null)
+    .html(([c, v]) => c[0] === "last" ? fdate(v) : c[0] === "rev" ? eur(v) : v);
+}
+
+function chips() {
+  const c = d3.select("#chips").selectAll("span").data([...state.acc]).join("span").attr("class", "chip").text(d => short(d)).on("click", (e, d) => toggleAcc(d));
+}
+function toggleAcc(a) { state.acc.has(a) ? state.acc.delete(a) : state.acc.add(a); render(); }
+
+function render() {
+  const f = filtered(); kpis(f); chips();
+  const accRev = d3.rollups(rows.filter(r => !state.type || r.type === state.type), v => d3.sum(v, d => d.rev), d => d.account).sort((a, b) => b[1] - a[1]);
+  hbars("#chRev", accRev.map(([k, v]) => ({key: k, total: v, segs: [{type: "all", v, color: "#00918A"}]})),
+    {fmtAxis: d => "€" + d3.format("~s")(d), fmtVal: eur, tip: d => `<b>${d.key}</b><br>${eur(d.total)}`});
+  const accQ = d3.rollups(f, v => TYPES.map(t => ({type: t, v: d3.sum(v.filter(d => d.type === t), d => d.qty)})), d => d.account)
+    .map(([k, segs]) => ({key: k, segs, total: d3.sum(segs, s => s.v)})).sort((a, b) => b.total - a.total);
+  hbars("#chQty", accQ, {fmtAxis: d3.format("d"), fmtVal: d => d, tip: (d, s) => `<b>${d.key}</b><br>${s.type}: ${s.v} lens${s.v > 1 ? "es" : ""}<br>Total: ${d.total}`});
+  priceDots("#chPrice", f); dateCols("#chDate", f); table(f); pending();
+}
+
+// Excel import (read in the browser only)
+const pick = (o, ...ks) => { for (const k of ks) { const f = Object.keys(o).find(x => x.trim().toLowerCase() === k.toLowerCase()); if (f !== undefined && o[f] !== "") return o[f]; } return ""; };
+const toISO = v => { if (v instanceof Date) return v.toISOString().slice(0, 10); if (typeof v === "number") return new Date(Math.round((v - 25569) * 864e5)).toISOString().slice(0, 10);
+  const m = String(v).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : String(v).slice(0, 10); };
+const num = v => typeof v === "number" ? v : parseFloat(String(v).replace(/\./g, "").replace(",", ".")) || 0;
+d3.select("#file").on("change", async function () {
+  const file = this.files[0]; if (!file) return;
+  try {
+    const wb = XLSX.read(await file.arrayBuffer(), {type: "array"});
+    const sh = n => wb.Sheets[n] ? XLSX.utils.sheet_to_json(wb.Sheets[n], {defval: ""}) : null;
+    const inv = sh("Invoices_data"); if (!inv) throw new Error("Sheet Invoices_data not found");
+    DATA.invoices = inv.filter(r => pick(r, "Customer name Bill to")).map(r => ({date: toISO(pick(r, "Billing date")), doc: String(pick(r, "Billing Document No")).replace(/^0+/, ""),
+      bill: pick(r, "Customer name Bill to"), ship: pick(r, "Ship to Party Customer Name"), brand: pick(r, "Brand Text"), model: pick(r, "Model Text"),
+      sku: String(pick(r, "Materaial no. SKU", "Material no. SKU")).trim(), qty: num(pick(r, "Quantity")), rev: num(pick(r, "Net Value Item"))}));
+    DATA.asof = d3.max(DATA.invoices, d => d.date);
+    const fu = sh("FollowUp_data"); if (fu) DATA.followup = fu.filter(r => pick(r, "Clinic") && pick(r, "Last invoice")).map(r => ({clinic: pick(r, "Clinic"), last: toISO(pick(r, "Last invoice")), lenses: num(pick(r, "Lenses Aug-Oct")), rev: num(pick(r, "Revenue Aug-Oct")), why: pick(r, "Why check")}));
+    const lo = sh("LensesOut_data"); if (lo) DATA.lensesOut = lo.filter(r => pick(r, "SKU")).map(r => ({date: pick(r, "Date out") ? toISO(pick(r, "Date out")) : "", clinic: pick(r, "Clinic"), doctor: pick(r, "Doctor"), type: pick(r, "Lens Type"), model: pick(r, "Model"), sku: String(pick(r, "SKU")).trim(), source: pick(r, "Source")}));
+    state.acc.clear(); prep(); render();
+  } catch (err) { alert("Could not read the file: " + err.message); }
+  this.value = "";
+});
+d3.select("#dl").on("click", () => {
+  const f = filtered().map(r => ({"Billing date": r.date, "Invoice": r.doc, "Account": r.account, "Bill to": r.bill, "Ship to": r.ship, "Lens type": r.type, "Model": r.model, "SKU": r.sku, "Lenses": r.qty, "Revenue €": r.rev}));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(f), "Invoiced lenses");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(DATA.followup.map(r => ({"Account": r.clinic, "Last invoice": r.last, "Lenses Aug-Oct": r.lenses, "Revenue Aug-Oct €": r.rev, "Why check": r.why}))), "Follow-up");
+  XLSX.writeFile(wb, "November_2026_invoiced_lenses.xlsx");
+});
+d3.select("#fAcc").on("change", function () { if (this.value) state.acc.add(this.value); this.value = ""; render(); });
+d3.selectAll("#fType button").on("click", function () { d3.selectAll("#fType button").classed("on", false); d3.select(this).classed("on", true); state.type = this.dataset.v; render(); });
+d3.select("#reset").on("click", () => { state.acc.clear(); state.type = ""; state.q = ""; d3.select("#q").property("value", ""); d3.selectAll("#fType button").classed("on", (d, i) => i === 0); render(); });
+d3.select("#q").on("input", function () { state.q = this.value; table(filtered()); });
+d3.selectAll("nav button").on("click", function () { d3.selectAll("nav button").classed("on", false); d3.select(this).classed("on", true);
+  const t = this.dataset.tab; d3.select("#tab-sales").classed("hidden", t !== "sales"); d3.select("#tab-pending").classed("hidden", t !== "pending"); if (t === "sales") render(); });
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+prep(); render();
+</script>
+</body>
+</html>
